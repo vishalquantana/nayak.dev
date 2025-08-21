@@ -10,8 +10,9 @@ The complete MVP system with these components:
 - **Web Viewer**: Real-time browser interface (`web/`)
 - **Demo Script**: Test the system without Gemini CLI (`test_demo.py`)
 
-## Quick Test (No Gemini CLI Required)
+## Usage
 
+### Option 1: Using the Nayak CLI Wrapper (Recommended)
 1. **Start the Hub Server**:
    ```bash
    cd hub
@@ -25,14 +26,44 @@ The complete MVP system with these components:
    ```
    The viewer will auto-connect to `ws://localhost:8081/ws/dev`
 
-3. **Run the Demo**:
+3. **Run any command through Nayak**:
+   ```bash
+   python nayak.py gemini
+   python nayak.py python -i
+   python nayak.py ls -la
+   ```
+
+4. **For commands with flags that conflict with Nayak's options, use `--` separator**:
+   ```bash
+   python nayak.py -- gemini --help
+   python nayak.py --session mysession -- python --version
+   ```
+
+5. **Handling quotes in commands**:
+   - **Use single quotes** instead of double quotes:
+     ```bash
+     python nayak.py echo 'Hello with quotes!'
+     python nayak.py -- echo 'Testing with separator!'
+     ```
+   - **Avoid double quotes** as they can cause shell parsing issues:
+     ```bash
+     # This will cause issues:
+     python nayak.py echo "Hello with quotes!"  # ❌ Causes dquote> prompt
+     
+     # Use this instead:
+     python nayak.py echo 'Hello with quotes!'   # ✅ Works correctly
+     ```
+
+### Option 2: Using the Demo Script
+1. **Start the Hub** (same as above)
+
+2. **Run the Demo**:
    ```bash
    python test_demo.py
    ```
    You'll see simulated Gemini conversation appear in the web viewer!
 
-## Using with Real Gemini CLI
-
+### Option 3: Using the Original Wrapper
 If you have Gemini CLI installed:
 
 1. **Start the Hub** (same as above)
@@ -61,6 +92,7 @@ nayak.dev/
 │   └── gemini_wrapper.py  # PTY wrapper (executable)
 ├── web/
 │   └── index.html         # WebSocket client viewer
+├── nayak.py               # Main CLI wrapper (recommended)
 ├── test_demo.py           # Demo script
 ├── readme.md              # Original detailed README
 └── QUICKSTART.md          # This file

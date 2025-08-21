@@ -35,6 +35,8 @@
 
   <script>
     let ws;
+    let reconnectTimer;
+    let isManualDisconnect = false;
     const log = document.getElementById('log');
     const status = document.getElementById('status');
     const wsurl = document.getElementById('wsurl');
@@ -56,13 +58,46 @@
       window.scrollTo(0, document.body.scrollHeight);
     }
 
+    function scheduleReconnect(url) {
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (!isManualDisconnect) {
+        status.textContent = 'reconnecting in 5s…';
+        reconnectTimer = setTimeout(() => {
+          connect(url);
+        }, 5000);
+      }
+    }
+
     function connect(url) {
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      
       try { if (ws) ws.close(); } catch(e){}
+      
       ws = new WebSocket(url);
       status.textContent = 'connecting…';
-      ws.onopen = () => { status.textContent = 'connected'; };
-      ws.onclose = () => { status.textContent = 'disconnected'; };
-      ws.onerror = () => { status.textContent = 'error'; };
+      
+      ws.onopen = () => { 
+        status.textContent = 'connected';
+        isManualDisconnect = false;
+      };
+      
+      ws.onclose = (evt) => { 
+        status.textContent = 'disconnected';
+        if (!isManualDisconnect) {
+          scheduleReconnect(url);
+        }
+      };
+      
+      ws.onerror = () => { 
+        status.textContent = 'error';
+        if (!isManualDisconnect) {
+          scheduleReconnect(url);
+        }
+      };
+      
       ws.onmessage = (evt) => {
         try { const obj = JSON.parse(evt.data); appendLine(obj); }
         catch { appendLine({ type:'stdout', line: evt.data }); }
@@ -73,6 +108,7 @@
       const url = wsurl.value.trim();
       const sid = url.split('/').pop();
       sidLabel.textContent = 'session: ' + sid;
+      isManualDisconnect = false;
       connect(url);
     };
 
